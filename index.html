@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아이온2 상태이상 확률 계산기</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI','Malgun Gothic',sans-serif; background:#14161c; color:#e8e6e3; min-height:100vh; padding:24px 18px 60px; }
+  .wrap { max-width:1440px; margin:0 auto; }
+
+  /* ── 스크롤 고정 바 ── */
+  .sbar { position:fixed; top:0; left:0; right:0; z-index:60;
+          background:rgba(23,26,34,.96); backdrop-filter:blur(8px); border-bottom:1px solid #34406b;
+          display:flex; align-items:center; gap:18px; padding:10px 20px; font-size:13px;
+          transform:translateY(-110%); transition:transform .2s ease; }
+  .sbar.show { transform:translateY(0); }
+  .sbar .sk { color:#8ab0ff; font-size:12.5px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sbar .m { color:#6b7080; font-size:11.5px; white-space:nowrap; }
+  .sbar .m b { color:#cdd2df; font-size:14px; margin-left:3px; }
+  .sbar .m.h b { color:#e07fb0; } .sbar .m.r b { color:#6fd0d8; }
+  .sbar .fin { color:#6b7080; font-size:11.5px; white-space:nowrap; }
+  .sbar .fin b { color:#8ce0a4; font-size:22px; font-weight:700; margin-left:5px; }
+
+  .top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+  h1 { font-size:22px; font-weight:600; margin-bottom:4px; }
+  .sub { color:#8a8f9c; font-size:13px; }
+  .ytbtn { display:inline-flex; align-items:center; gap:7px; background:#ff0033; color:#fff; text-decoration:none;
+           border-radius:8px; padding:9px 15px; font-size:13px; font-weight:600; white-space:nowrap; flex-shrink:0; }
+  .ytbtn:hover { background:#d90029; }
+  .ytbtn small { display:block; font-size:10px; font-weight:400; opacity:.85; margin-top:1px; }
+
+  /* ── 2열 그리드 ── */
+  .grid {
+    display:grid;
+    grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+    gap:14px;
+    grid-template-areas:
+      "preset  result"
+      "input   def"
+      "hitcalc rescalc"
+      "notes   notes";
+    align-items:start;
+  }
+  .a-preset{grid-area:preset}.a-input{grid-area:input}.a-result{grid-area:result}
+  .a-hitcalc{grid-area:hitcalc}.a-def{grid-area:def}.a-rescalc{grid-area:rescalc}.a-notes{grid-area:notes}
+
+  .card { background:#1d2029; border:1px solid #2c3040; border-radius:12px; padding:18px 20px; }
+  .card > h2 { font-size:15px; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .tag { font-size:11px; font-weight:600; padding:3px 8px; border-radius:5px; }
+  .tag.atk { background:#3a2a3f; color:#e07fb0; }
+  .tag.def { background:#243a3f; color:#6fd0d8; }
+  h2 .ttl { color:#aab0c0; }
+
+  .cls-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .cls-row label { font-size:13px; color:#8a8f9c; }
+  select { background:#14161c; border:1px solid #3a4156; color:#e8e6e3; border-radius:8px; padding:8px 12px; font-size:14px; min-width:150px; }
+
+  /* 수치 입력 블록 */
+  .block { border-left:2px solid #2c3040; padding-left:14px; margin-bottom:16px; }
+  .block:last-child { margin-bottom:0; }
+  .block.h { border-color:#5a3350; } .block.r { border-color:#245057; }
+  .row { display:flex; align-items:center; gap:11px; }
+  .row label { font-size:14px; color:#aab0c0; min-width:126px; }
+  .row input[type=range] { flex:1; accent-color:#6d8dff; min-width:60px; }
+  .row input[type=number] { width:76px; background:#14161c; border:1px solid #2c3040; color:#e8e6e3; border-radius:6px; padding:6px 8px; font-size:14px; text-align:right; }
+  .eff { font-size:11.5px; margin:5px 0 0 137px; line-height:1.5; }
+  .eff:empty { margin:0; }
+  .eff .up { color:#6fd0d8; } .eff .down { color:#e2748a; } .eff .fin { color:#fff; font-weight:600; }
+
+  .grp-title { font-size:11px; color:#6b7080; margin:14px 0 7px; letter-spacing:.4px; }
+  .grp-title:first-child { margin-top:0; }
+  .presets { display:grid; grid-template-columns:repeat(auto-fill,minmax(166px,1fr)); gap:7px; }
+  .presets button { background:#262b38; border:1px solid #3a4156; color:#cdd2df; border-radius:8px; padding:8px 11px; font-size:12.5px; cursor:pointer; text-align:left; line-height:1.3; position:relative; }
+  .presets button:hover { background:#303748; border-color:#4d5670; }
+  .presets button.active { background:#34406b; border-color:#6d8dff; color:#fff; }
+  .presets button .pv { font-weight:700; color:#8ce0a4; margin-left:5px; }
+  .presets button.active .pv { color:#b8f0c8; }
+  .presets button .pe { display:block; font-size:10.5px; color:#7c8296; margin-top:3px; }
+  .presets button.active .pe { color:#b9c2de; }
+  .cbadge { position:absolute; top:7px; right:8px; font-size:9.5px; padding:1px 5px; border-radius:4px; font-weight:600; }
+  .c충격 { background:#3d2f22; color:#e2a54b; }
+  .c정신 { background:#2b2a45; color:#9b93f0; }
+  .c육체 { background:#1f3a34; color:#5fc9a8; }
+  .c밀려남 { background:#2a3340; color:#7fb8e0; }
+
+  .catbar { display:flex; align-items:center; gap:8px; font-size:11.5px; color:#6b7080; margin-bottom:10px; flex-wrap:wrap; }
+  .catchip { font-size:12px; font-weight:700; padding:4px 11px; border-radius:6px; }
+  .catchip.none { background:#262b38; color:#7c8296; font-weight:500; }
+
+  details.calc { background:#14161c; border:1px solid #2c3040; border-radius:9px; }
+  details.calc > summary { cursor:pointer; padding:11px 14px; font-size:13px; color:#8ab0ff; list-style:none; user-select:none; }
+  details.calc > summary::-webkit-details-marker { display:none; }
+  details.calc > summary::before { content:'▸ '; }
+  details.calc[open] > summary::before { content:'▾ '; }
+  details.calc .inner { padding:2px 14px 14px; }
+
+  .fields { display:grid; grid-template-columns:repeat(auto-fill,minmax(178px,1fr)); gap:10px; }
+  .fields.eq7 { grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; }
+  .fields.eq7 .fld { padding:8px 9px; }
+  .fields.eq7 .fl { margin-bottom:4px; }
+  .inner .subhead:first-child { margin-top:4px; }
+  .fld { background:#1d2029; border:1px solid #2c3040; border-radius:8px; padding:10px 12px; }
+  .fld .fl { font-size:11.5px; color:#8a8f9c; display:block; margin-bottom:6px; }
+  .fld .fd { font-size:10.5px; color:#5c6270; margin-top:5px; line-height:1.4; }
+  .fld input { width:100%; background:#0e1015; border:1px solid #2c3040; color:#e8e6e3; border-radius:6px; padding:6px 9px; font-size:14px; }
+  .fld input:focus { outline:none; border-color:#6d8dff; }
+
+  .applybar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; background:#1d2029; border-radius:8px; padding:11px 13px; }
+  .applybar .sum { font-size:13px; color:#aab0c0; }
+  .applybar .sum b { color:#e07fb0; font-size:20px; }
+  .applybar button { background:#34406b; border:1px solid #6d8dff; color:#fff; border-radius:7px; padding:7px 14px; font-size:12.5px; cursor:pointer; }
+  .applybar button:hover { background:#3d4c80; }
+  .applybar .bd { flex-basis:100%; font-size:11px; color:#6b7080; line-height:1.5; }
+
+  .minihead { font-size:10.5px; color:#6b7080; margin:10px 0 6px 137px; letter-spacing:.4px; }
+  .checks { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:6px; }
+  .block .checks { margin-left:137px; }
+  .chk { display:flex; align-items:flex-start; gap:9px; background:#14161c; border:1px solid #2c3040; border-radius:8px; padding:8px 10px; cursor:pointer; }
+  .chk:hover { border-color:#3a4156; }
+  .chk > input, .chk label > input { accent-color:#6d8dff; margin-top:2px; flex-shrink:0; }
+  .chk .cn { font-size:12px; color:#cdd2df; line-height:1.3; }
+  .chk .cd { display:block; font-size:10.5px; margin-top:2px; }
+  .chk.on { border-color:#6d8dff; background:#1a2033; }
+  .chk .cd.up { color:#6fd0d8; } .chk .cd.down { color:#e2748a; }
+  .chk .hitlab { display:flex; gap:9px; align-items:flex-start; flex:1; cursor:pointer; }
+  .lvbox { font-size:11px; color:#8a8f9c; white-space:nowrap; display:flex; align-items:center; gap:4px; }
+  .lvbox input { width:48px; background:#0e1015; border:1px solid #2c3040; color:#e8e6e3; border-radius:5px; padding:4px 6px; font-size:12px; text-align:right; }
+
+  .subhead { font-size:11px; color:#6b7080; margin:16px 0 8px; letter-spacing:.4px; }
+  .empty { font-size:12px; color:#5c6270; padding:2px 0; }
+  .block .empty { margin-left:137px; }
+
+  table.scen { width:100%; border-collapse:collapse; margin-top:10px; font-size:12.5px; }
+  table.scen th { text-align:left; font-size:11px; color:#6b7080; font-weight:600; padding:7px 9px; border-bottom:1px solid #2c3040; }
+  table.scen td { padding:8px 9px; border-bottom:1px solid #23262f; color:#cdd2df; }
+  table.scen tr:last-child td { border-bottom:none; }
+  table.scen td.r { text-align:right; }
+  table.scen td .plus { color:#6fd0d8; }
+  table.scen td .pv { font-weight:700; color:#8ce0a4; }
+  table.scen tr.base td { color:#8a8f9c; }
+  table.scen tr.all td { background:#1a1d26; font-weight:600; }
+
+  /* 결과 */
+  .resultcard { background:linear-gradient(180deg,#22273450,#191c25); border:1px solid #34406b;
+                display:flex; flex-direction:column; gap:14px; padding:20px; }
+  .rhead { font-size:11px; color:#6b7080; letter-spacing:.5px; }
+  .selskill { white-space:pre-line; font-size:14px; color:#8ab0ff; line-height:1.45;
+              background:#14161c; border-radius:9px; padding:12px 14px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:9px; }
+  .stat { background:#14161c; border-radius:9px; padding:12px 10px; text-align:center; }
+  .stat .sl { font-size:10.5px; color:#6b7080; margin-bottom:4px; }
+  .stat .sv { font-size:19px; font-weight:700; }
+  .stat.h .sv { color:#e07fb0; } .stat.r .sv { color:#6fd0d8; } .stat.d .sv { color:#fff; }
+  .stat.m .sv { color:#e2a54b; }
+  .res-box { background:#0e1015; border-radius:11px; padding:28px 16px; text-align:center; flex:1;
+             display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .res-box .name { font-size:13px; color:#8a8f9c; margin-bottom:2px; }
+  .res-box .val { font-size:82px; font-weight:700; color:#8ce0a4; line-height:1.05; letter-spacing:-2px; }
+  .res-box .formula { font-size:11.5px; color:#6b7080; margin-top:10px; line-height:1.5; }
+  .res-box .cap { font-size:12px; color:#e2a54b; margin-top:8px; min-height:16px; line-height:1.4; }
+
+  .note { font-size:11.5px; color:#6b7080; line-height:1.75; }
+
+  @media (max-width:1020px) {
+    .grid { grid-template-columns:1fr;
+            grid-template-areas:"result" "preset" "input" "def" "hitcalc" "rescalc" "notes"; }
+    .res-box { padding:20px 12px; }
+    .res-box .val { font-size:60px; }
+  }
+  @media (max-width:640px) {
+    .presets { grid-template-columns:1fr 1fr; }
+    .row label { min-width:100px; font-size:13px; }
+    .eff, .minihead { margin-left:111px; }
+    .block .checks, .block .empty { margin-left:0; }
+    body { padding:18px 12px 40px; }
+    .sbar { gap:10px; padding:8px 12px; }
+    .sbar .sk { display:none; }
+    .sbar .fin b { font-size:19px; }
+    .res-box .val { font-size:52px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sbar" id="sbar">
+  <span class="sk" id="sbSkill">스킬 미선택</span>
+  <span class="m h">적중<b id="sbHit">0</b></span>
+  <span class="m r">저항<b id="sbRes">0</b></span>
+  <span class="fin">최종<b id="sbVal">—</b></span>
+</div>
+
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>상태이상 확률 계산기</h1>
+      <div class="sub">아이온2 · 곱연산 모델 · 최소 5% (실측 770회 검증)</div>
+    </div>
+    <a class="ytbtn" href="https://www.youtube.com/channel/UCwufBzs0EL9xLoGRg9eT4DA?sub_confirmation=1" target="_blank" rel="noopener noreferrer" title="클릭하면 YouTube에서 구독 확인창이 바로 열립니다">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2s-.2-1.6-.9-2.3c-.9-1-1.9-1-2.4-1.1C16.8 2.5 12 2.5 12 2.5s-4.8 0-8.2.3c-.5.1-1.5.1-2.4 1.1-.7.7-.9 2.3-.9 2.3S.4 8.1.4 10v1.8c0 1.9.2 3.8.2 3.8s.2 1.6.9 2.3c.9 1 2.1.9 2.6 1 1.9.2 8.1.3 8.1.3s4.8 0 8.2-.3c.5-.1 1.5-.1 2.4-1.1.7-.7.9-2.3.9-2.3s.2-1.9.2-3.8V10c0-1.9-.2-3.8-.2-3.8zM9.6 14.6V7.9l6.3 3.4-6.3 3.3z"/></svg>
+      <span>구독하기<small>스텝튜브</small></span>
+    </a>
+  </div>
+
+  <div class="grid">
+
+    <!-- 결과 -->
+    <div class="a-result">
+      <div class="card resultcard" id="resultCard">
+        <div class="rhead">결과</div>
+        <div class="selskill" id="selSkill">스킬 미선택 (직접 입력)</div>
+        <div class="stats">
+          <div class="stat h"><div class="sl">적용 적중</div><div class="sv" id="hOut">0%</div></div>
+          <div class="stat r"><div class="sl">적용 저항</div><div class="sv" id="rOut">0%</div></div>
+          <div class="stat d"><div class="sl">차이</div><div class="sv" id="diff">0%p</div></div>
+          <div class="stat m"><div class="sl">배율</div><div class="sv" id="multV">1.00</div></div>
+        </div>
+        <div class="res-box">
+          <div class="name">최종 적중 확률</div>
+          <div class="val" id="mulVal">—</div>
+          <div class="formula">min(100, max(5, 기본 × (1 + (적중−저항)/100)))</div>
+          <div class="cap" id="mulCap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 공격자 직업 · 스킬 프리셋 -->
+    <div class="a-preset">
+      <div class="card">
+        <h2><span class="tag atk">공격자</span><span class="ttl">직업 · 스킬 프리셋</span></h2>
+        <div class="cls-row">
+          <label for="atkCls">직업</label>
+          <select id="atkCls"></select>
+        </div>
+        <div id="atkSkills"></div>
+        <div class="note" id="atkNote" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- 수치 입력 (버프/디버프 포함) -->
+    <div class="a-input">
+      <div class="card">
+        <h2><span class="ttl">수치 입력</span></h2>
+
+        <div class="block">
+          <div class="row">
+            <label>스킬 기본 확률</label>
+            <input type="range" id="baseR" min="0" max="100" step="5" value="100">
+            <input type="number" id="baseN" min="0" max="100" value="100"> <span>%</span>
+          </div>
+          <div class="eff" id="baseEff"></div>
+        </div>
+
+        <div class="block h">
+          <div class="catbar" id="catBar"></div>
+          <div class="row">
+            <label>내 상태이상 적중</label>
+            <input type="range" id="hitR" min="0" max="300" step="1" value="100">
+            <input type="number" id="hitN" min="0" max="300" value="100"> <span>%</span>
+          </div>
+          <div class="eff" id="hitEff"></div>
+          <div class="minihead">공격자 버프 — 체크 시 가산</div>
+          <div class="checks" id="atkBuffs"></div>
+        </div>
+
+        <div class="block r">
+          <div class="row">
+            <label>상대 상태이상 저항</label>
+            <input type="range" id="resR" min="0" max="300" step="1" value="140">
+            <input type="number" id="resN" min="0" max="300" value="140"> <span>%</span>
+          </div>
+          <div class="eff" id="resEff"></div>
+          <div class="minihead">상대 저항 감소 (디버프) — 체크 시 차감</div>
+          <div class="checks" id="atkDebuffs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 피격자 저항 추론 -->
+    <div class="a-rescalc">
+      <div class="card">
+        <h2><span class="tag def">피격자</span><span class="ttl">상태이상 저항 추론</span></h2>
+        <details class="calc">
+          <summary>장비 · 의지 · 패시브로 저항값 계산하기</summary>
+          <div class="inner">
+
+            <div class="subhead">장비 상태이상 저항 (%)</div>
+            <div class="fields eq7">
+              <div class="fld"><span class="fl">투구</span><input type="number" id="r_helm" value="0" step="0.1"></div>
+              <div class="fld"><span class="fl">견갑</span><input type="number" id="r_shoulder" value="0" step="0.1"></div>
+              <div class="fld"><span class="fl">상의</span><input type="number" id="r_top" value="0" step="0.1"></div>
+              <div class="fld"><span class="fl">하의</span><input type="number" id="r_bottom" value="0" step="0.1"></div>
+              <div class="fld"><span class="fl">장갑</span><input type="number" id="r_glove" value="0" step="0.1"></div>
+              <div class="fld"><span class="fl">망토</span><input type="number" id="r_cape" value="0" step="0.1"></div>
+              <div class="fld"><span class="fl">신발</span><input type="number" id="r_boots" value="0" step="0.1"></div>
+            </div>
+
+            <div class="subhead">스탯 · 패시브 · 기타</div>
+            <div class="fields">
+              <div class="fld">
+                <span class="fl">의지</span>
+                <input type="number" id="r_will" value="0" step="1">
+                <div class="fd">1당 저항 +0.1%</div>
+              </div>
+              <div class="fld">
+                <span class="fl">회생의 계약 / 생존 의지 레벨</span>
+                <input type="number" id="r_revLv" value="0" min="0" step="1">
+                <div class="fd">1레벨 17% / 레벨당 +2%</div>
+              </div>
+              <div class="fld">
+                <span class="fl">데바니온 아스펠 (%)</span>
+                <input type="number" id="r_dev" value="0" min="0" max="8" step="0.1">
+                <div class="fd">최대 8%</div>
+              </div>
+              <div class="fld">
+                <span class="fl">기타 저항 (%)</span>
+                <input type="number" id="r_etc" value="0" step="0.1">
+                <div class="fd">투사의 날개 3% · 날개 보유효과 등</div>
+              </div>
+            </div>
+
+            <div class="applybar">
+              <div class="sum">계산된 저항 <b id="calcRes" style="color:#6fd0d8;">0</b> %</div>
+              <button type="button" id="applyRes">↑ 수치 입력에 적용</button>
+              <div class="bd" id="resBreak2"></div>
+            </div>
+            <div class="note" style="margin-top:10px;">
+              직업별 저항 스킬(균형의 갑옷 등)과 저항의 결의 · 저항의 은혜는 아래 <b>피격자</b> 카드에서 체크하세요. 계산된 저항값 위에 따로 더해집니다.
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- 피격자 -->
+    <div class="a-def">
+      <div class="card">
+        <h2><span class="tag def">피격자</span><span class="ttl">직업 · 저항 상승 요인</span></h2>
+        <div class="cls-row">
+          <label for="defCls">직업</label>
+          <select id="defCls"></select>
+        </div>
+        <div class="note" style="font-size:11.5px;">입력한 저항값을 기준으로, 이 직업이 스킬·패시브를 켰을 때 얼마나 더 오르는지 보여줍니다.</div>
+
+        <div class="subhead">저항 스킬 · 패시브 <span style="color:#4d5364;">— 체크 시 저항 입력값에 가산</span></div>
+        <div class="checks" id="defBuffs"></div>
+
+        <div class="subhead">저항 상승 시나리오</div>
+        <table class="scen" id="scen"></table>
+        <div class="note" id="scenNote" style="margin-top:9px;"></div>
+      </div>
+    </div>
+
+    <!-- 적중 추론 -->
+    <div class="a-hitcalc">
+      <div class="card">
+        <h2><span class="tag atk">공격자</span><span class="ttl">상태이상 적중 추론</span></h2>
+        <details class="calc">
+          <summary>무기 · 가더 · 지식 · 패시브로 적중값 계산하기</summary>
+          <div class="inner">
+            <div class="fields">
+              <div class="fld">
+                <span class="fl">무기 상태이상 적중 (%)</span>
+                <input type="number" id="wpn" value="0" step="0.1">
+                <div class="fd">128렙 29.4% · 108렙 26.5%</div>
+              </div>
+              <div class="fld">
+                <span class="fl">가더 상태이상 적중 (%)</span>
+                <input type="number" id="gdr" value="0" step="0.1">
+                <div class="fd">128렙 28.7% · 108렙 25.8%</div>
+              </div>
+              <div class="fld">
+                <span class="fl">지식</span>
+                <input type="number" id="know" value="0" step="1">
+                <div class="fd">1당 적중 +0.1%</div>
+              </div>
+              <div class="fld" id="hitPFld">
+                <span class="fl" id="hitPName">계열 패시브 레벨</span>
+                <input type="number" id="hitPLv" value="0" min="0" step="1">
+                <div class="fd" id="hitPDesc"></div>
+              </div>
+              <div class="fld">
+                <span class="fl">데바니온 아스펠 (%)</span>
+                <input type="number" id="devA" value="0" step="1">
+                <div class="fd">적용 시 8 입력</div>
+              </div>
+              <div class="fld">
+                <span class="fl">기타 적중 (%)</span>
+                <input type="number" id="etcHit" value="0" step="0.1">
+                <div class="fd">투사의 날개 3% 등</div>
+              </div>
+            </div>
+            <div class="applybar">
+              <div class="sum">계산된 적중 <b id="calcHit">0</b> %</div>
+              <button type="button" id="applyHit">↑ 수치 입력에 적용</button>
+              <div class="bd" id="hitBreak"></div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="a-notes">
+      <div class="card">
+        <div class="note" style="color:#8ce0a4; margin-bottom:12px;">
+          <b>실측 검증 완료 — 10개 실험 · 총 770회 시행</b><br>
+          <span style="color:#8a8f9c;">
+          합연산 기각 · 곱연산 확정 · 최소값 5% 확인 (MLE 4.70%, 95% CI 3.05~6.65%) · "최소 10%" 통설 기각.
+          10개 실험 전부 <code>min(100, max(5, 기본 × (1+(적중−저항)/100)))</code> 와 모순 없음 (p ≥ 0.21).
+          </span>
+        </div>
+        <div class="note">
+          · <b>계열 분류</b> — 충격계: 기절·넘어짐·공중속박·잡기 / 정신계: 도발·봉인·공포·변이·수면 / 육체계: 속박·빙결·석화·마비·중독·출혈·실명·무기력·둔화<br>
+          · <b>밀려남</b>은 상태이상 저항의 영향을 받지 않습니다. 적중·저항 수치와 무관하게 <b>스킬에 표기된 확률이 그대로 적용</b>되며, 계열 패시브·버프도 붙지 않습니다.<br>
+          · 계열 패시브와 계열 한정 버프는 <b>선택한 스킬의 계열이 일치할 때만</b> 합산됩니다. 스킬을 고르지 않으면 계열 한정 효과는 0으로 처리됩니다.<br>
+          · <b>저항의 결의</b>(궁성) · <b>저항의 은혜</b>(마도성)는 해당 직업을 피격자로 선택했을 때만 나타나며, 레벨을 직접 입력할 수 있습니다.<br>
+          · 균형의 갑옷은 원문(저항 30% / 육체·정신 20% / 충격 50%)을 <b>합연산</b>으로 처리했습니다 — 충격계 상대 80%, 육체·정신계 상대 50%.<br>
+          · 저항 입력값에 회생의 계약·생존 의지, 데바니온 등 상시 수치를 이미 포함시켰다면, 시나리오는 그 위에 추가로 붙는 효과만 계산합니다.<br>
+          · <b>최소 5%</b> — 곱연산 계산값이 5% 아래로 떨어져도 최종 확률은 5%로 유지됩니다. 기본 확률과 무관한 <b>절대값</b>입니다.
+            552회 실측 결과 4.71% (95% CI 3.23~6.81%), 기본 5%·30%·100% 스킬이 전부 같은 값으로 수렴했습니다.
+            흔히 알려진 "최소 10%"는 기각됩니다 (p = 0.000008).<br>
+          · <b>최대 100%</b>는 아직 실측 검증 전입니다. 실제 상한이 95% 등 더 낮을 가능성이 남아 있습니다.<br>
+          · 곱연산이라 <b>저확률 스킬은 적중을 올려도 크게 안 오릅니다</b>. 기본 5% 스킬은 배율 2.0(d=+100)에서도 10%입니다.
+            적중 투자는 기본 확률이 높은 스킬에서 이득이 큽니다.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* 아이온2 상태이상 데이터 — CC.xlsx 기반 */
+
+const CAT_KEYS = [
+  ['밀려남', ['밀려남']],
+  ['충격', ['기절','넘어짐','공중속박','공중 속박','잡기']],
+  ['정신', ['도발','봉인','공포','변이','수면']],
+  ['육체', ['속박','빙결','석화','마비','중독','출혈','실명','전투 속도','이동 속도','둔화','무기력','동상']]
+];
+function catOf(e) {
+  if (!e) return null;
+  for (const [c, keys] of CAT_KEYS) if (keys.some(k => e.includes(k))) return c;
+  return null;
+}
+
+/* 적중 패시브 */
+const HIT_P = {
+  shock:  { n:'[P] 충격 적중',  base:11.2, per:1.2, cats:['충격'],          d:'1레벨 11.2% / 레벨당 +1.2% · 충격계' },
+  spirit: { n:'[P] 정기 흡수',  base:12,   per:0.5, cats:['육체','정신'],   d:'1레벨 12% / 레벨당 +0.5% · 육체계·정신계' },
+  focus:  { n:'[P] 정신 집중',  base:11,   per:1,   cats:['정신'],          d:'1레벨 11% / 레벨당 +1% · 정신계' }
+};
+/* 저항 패시브 */
+const RES_P = {
+  base:  { n:'[P] 회생의 계약 / 생존 의지', base:17,   per:2,   cats:null,            d:'1레벨 17% / 레벨당 +2% · 전 계열' },
+  grace: { n:'[P] 저항의 은혜',            base:11.5, per:1.5, cats:['정신','충격'], d:'1레벨 11.5% / 레벨당 +1.5% · 정신계·충격계' },
+  will:  { n:'[P] 저항의 결의',            base:11.5, per:1.5, cats:['육체','충격'], d:'1레벨 11.5% / 레벨당 +1.5% · 육체계·충격계' }
+};
+
+/* 공용 버프 */
+const B_BALANCE = { n:'[S] 균형의 갑옷', d:'저항 +30 / 육체·정신 +20 / 충격 +50', res:{ all:30, 육체:20, 정신:20, 충격:50 } };
+
+const CLASSES = {
+  '검성': {
+    hitP:'shock',
+    skills:[
+      {g:'일반', n:'유린의 검',           e:'넘어짐 3초',     v:100},
+      {g:'일반', n:'발목 베기',           e:'속박 3초',       v:50},
+      {g:'일반', n:'발목 베기',           e:'넘어짐 3초',     v:30},
+      {g:'일반', n:'돌진 일격',           e:'넘어짐 3초',     v:55},
+      {g:'일반', n:'공중 결박',           e:'공중속박 3초',   v:75},
+      {g:'일반', n:'└ 강제 낙하',         e:'넘어짐 3초',     v:100},
+      {g:'[S]', n:'분노의 파동',          e:'넘어짐 3초',     v:75},
+      {g:'[S]', n:'강제 결박',            e:'속박 5초',       v:50},
+      {g:'[S]', n:'강제 결박',            e:'봉인 5초',       v:100},
+      {g:'[S]', n:'분쇄 돌진',            e:'속박 3초',       v:80},
+      {g:'[S]', n:'분쇄 돌진',            e:'공중속박 3초',   v:50},
+      {g:'[S]', n:'└ 파괴 돌진',          e:'속박 3초',       v:80},
+      {g:'[S]', n:'강습 일격',            e:'넘어짐 3초',     v:50}
+    ],
+    hitBuffs:[
+      {n:'도약찍기 (전투 준비)',  d:'적중 +15% · 3초',  hit:{all:15}},
+      {n:'파멸의 맹타 (전투 준비)', d:'적중 +15% · 10초', hit:{all:15}},
+      {n:'[S] 지켈의 축복',       d:'적중 +20%',        hit:{all:20}}
+    ],
+    debuffs:[],
+    resBuffs:[B_BALANCE]
+  },
+
+  '수호성': {
+    hitP:'shock',
+    skills:[
+      {g:'일반', n:'포획',        e:'기절 3초',   v:50},
+      {g:'일반', n:'방패 강타',   e:'기절 3초',   v:60},
+      {g:'일반', n:'쇠약의 맹타', e:'기절 3초',   v:30},
+      {g:'일반', n:'방패 돌격',   e:'기절 3초',   v:55},
+      {g:'일반', n:'섬멸',        e:'넘어짐 3초', v:50},
+      {g:'[S]', n:'주신의 징벌',  e:'기절 3초',   v:75},
+      {g:'[S]', n:'도발',         e:'도발 3초',   v:50},
+      {g:'[S]', n:'파멸의 방패',  e:'넘어짐 3초', v:100},
+      {g:'[S]', n:'나포',         e:'기절 3초',   v:50},
+      {g:'[S]', n:'나포',         e:'속박 3초',   v:100},
+      {g:'[S]', n:'강습 맹격',    e:'기절 3초',   v:50}
+    ],
+    hitBuffs:[],
+    debuffs:[{n:'포획', d:'상대 저항 −20%', res:{all:-20}}],
+    resBuffs:[B_BALANCE, {n:'[S] 전우 보호', d:'저항 +20%', res:{all:20}}]
+  },
+
+  '살성': {
+    hitP:'shock',
+    skills:[
+      {g:'일반', n:'암습',              e:'기절 3초',        v:100},
+      {g:'일반', n:'암습',              e:'봉인 5초',        v:50},
+      {g:'일반', n:'암습',              e:'속박 5초',        v:50},
+      {g:'일반', n:'회오리 베기',       e:'기절 3초',        v:60},
+      {g:'일반', n:'섬광 베기',         e:'기절 3초 (실명 대상)', v:50},
+      {g:'일반', n:'침투',              e:'실명 3초',        v:70},
+      {g:'일반', n:'그림자 낙하',       e:'넘어짐 3초',      v:100},
+      {g:'일반', n:'문양 폭발 (5중첩)', e:'기절 3초',        v:50},
+      {g:'[S]', n:'연막탄',             e:'실명 5초',        v:100},
+      {g:'[S]', n:'나선 베기',          e:'기절 (버프 3개↑ 제거시)', v:100},
+      {g:'[S]', n:'공중 포박',          e:'공중속박 3초',    v:50},
+      {g:'[S]', n:'공중 포박 (문양 5)', e:'공중속박 3초',    v:100},
+      {g:'[S]', n:'└ 공중 살법',        e:'넘어짐 3초',      v:100},
+      {g:'[S]', n:'강습 습격',          e:'실명 5초',        v:50}
+    ],
+    hitBuffs:[{n:'[S] 환영 분신', d:'적중 +10% · 20초', hit:{all:10}}],
+    debuffs:[{n:'방어 균열 Lv15', d:'상대 저항 −25% · 10초', res:{all:-25}}],
+    resBuffs:[]
+  },
+
+  '궁성': {
+    hitP:null, resP:'will',
+    skills:[
+      {g:'일반', n:'속사',                e:'밀려남 (치명타시)', v:5},
+      {g:'일반', n:'올가미 화살 · 족쇄 화살', e:'속박 3초',      v:75},
+      {g:'일반', n:'표적 화살',           e:'밀려남',           v:30},
+      {g:'일반', n:'광풍 화살',           e:'밀려남',           v:50},
+      {g:'일반', n:'폭발의 덫',           e:'기절 3초',         v:40},
+      {g:'일반', n:'폭발의 덫 (4번 특화)', e:'기절 3초',        v:60},
+      {g:'일반', n:'제압 화살',           e:'기절 3초',         v:40},
+      {g:'일반', n:'제압 화살 (4번 특화)', e:'기절 3초',        v:60},
+      {g:'일반', n:'[P] 근접 사격',       e:'밀려남 (근접 대상)', v:5},
+      {g:'[S]', n:'화살 폭풍',            e:'기절 3초',         v:75},
+      {g:'[S]', n:'기습 차기',            e:'기절 3초',         v:100},
+      {g:'[S]', n:'기습 차기',            e:'밀려남',           v:100},
+      {g:'[S]', n:'결박의 덫',            e:'공중속박 4초',     v:100},
+      {g:'[S]', n:'환영 화살',            e:'실명 4초',         v:100},
+      {g:'[S]', n:'봉인 화살',            e:'봉인 5초',         v:100},
+      {g:'[S]', n:'봉인 화살',            e:'속박 5초',         v:50},
+      {g:'[S]', n:'강습 강타',            e:'기절 3초',         v:50}
+    ],
+    hitBuffs:[], debuffs:[], resBuffs:[]
+  },
+
+  '마도성': {
+    hitP:'spirit', resP:'grace',
+    skills:[
+      {g:'일반', n:'얼음 사슬 · 냉기 파동', e:'빙결 2초',    v:5},
+      {g:'일반', n:'혹한의 바람',          e:'속박 3초',     v:60},
+      {g:'일반', n:'빙결',                 e:'빙결 3초',     v:75},
+      {g:'일반', n:'겨울의 속박',          e:'빙결 3초',     v:30},
+      {g:'일반', n:'빙결 폭발',            e:'밀려남 2m',    v:75},
+      {g:'[S]', n:'신성 폭발',             e:'밀려남',       v:75},
+      {g:'[S]', n:'신성 폭발 (밀려난 후)', e:'기절 3초',     v:100},
+      {g:'[S]', n:'저주: 나무',            e:'변이',         v:150},
+      {g:'[S]', n:'영혼 동결',             e:'봉인 7초',     v:100},
+      {g:'[S]', n:'영혼 동결',             e:'속박 5초',     v:50},
+      {g:'[S]', n:'냉기 폭풍',             e:'빙결 3초 (동상 대상)', v:5},
+      {g:'[S]', n:'빙하 강타',             e:'빙결 3초',     v:75},
+      {g:'[S]', n:'강습 폭격',             e:'빙결 3초',     v:50}
+    ],
+    hitBuffs:[],
+    debuffs:[{n:'[S] 저주: 나무 (변이 종료 후)', d:'상대 충격계 저항 −20% · 10초', res:{충격:-20}}],
+    resBuffs:[{n:'[S] 빙설의 갑주', d:'충격계 저항 +20%', res:{충격:20}}]
+  },
+
+  '정령성': {
+    hitP:'focus',
+    skills:[
+      {g:'일반', n:'소환: 불의 정령',  e:'넘어짐 3초',            v:5},
+      {g:'일반', n:'소환: 물의 정령',  e:'속박 2초',              v:5},
+      {g:'일반', n:'소환: 땅의 정령',  e:'도발 2초',              v:30},
+      {g:'일반', n:'공간 지배',        e:'속박 3초',              v:30},
+      {g:'일반', n:'소환: 바람의 정령', e:'전투 속도 30%↓ · 10초', v:5},
+      {g:'일반', n:'영혼의 절규',      e:'공포 5초',              v:70},
+      {g:'[S]', n:'흡인',              e:'기절 3초',              v:100},
+      {g:'[S]', n:'공포의 절규',       e:'공포 5초',              v:70},
+      {g:'[S]', n:'공포의 절규',       e:'속박 5초',              v:100},
+      {g:'[S]', n:'마법 강탈',         e:'봉인 5초 (강화마법 3개↑ 제거시)', v:100},
+      {g:'[S]', n:'마법 차단',         e:'봉인 5초',              v:100},
+      {g:'[S]', n:'마법 차단',         e:'속박 5초',              v:50},
+      {g:'[S]', n:'강습 공포',         e:'공포 5초',              v:50}
+    ],
+    hitBuffs:[{n:'[S] 카이시넬의 권능', d:'적중 +35%', hit:{all:35}}],
+    debuffs:[
+      {n:'협공: 저주 (땅 정령)', d:'상대 저항 −10%', res:{all:-10}},
+      {n:'[S] 저주의 구름',      d:'상대 저항 −30%', res:{all:-30}}
+    ],
+    resBuffs:[{n:'[S] 카이시넬의 권능', d:'저항 +35%', res:{all:35}}],
+    note:'[S] 협공: 부식 — 불:넘어짐 / 물:둔화 / 땅:봉인 / 바람:기절 / 고대:넘어짐 (확률 미표기)'
+  },
+
+  '호법성': {
+    hitP:'shock',
+    skills:[
+      {g:'일반', n:'타격쇄',            e:'기절 3초',     v:80},
+      {g:'일반', n:'열파격',            e:'봉인 3초',     v:60},
+      {g:'일반', n:'열파격',            e:'기절 3초',     v:40},
+      {g:'일반', n:'진동쇄',            e:'기절 3초',     v:75},
+      {g:'일반', n:'진동쇄',            e:'공중속박 3초', v:30},
+      {g:'일반', n:'파동격 (잡기)',     e:'넘어짐 3초',   v:100},
+      {g:'일반', n:'회전격',            e:'봉인 3초',     v:40},
+      {g:'[S]', n:'멸화',               e:'넘어짐',       v:75},
+      {g:'[S]', n:'마르쿠탄의 분노',    e:'기절 3초',     v:75},
+      {g:'[S]', n:'결박의 낙인',        e:'봉인 5초',     v:75},
+      {g:'[S]', n:'결박의 낙인',        e:'속박 5초',     v:75},
+      {g:'[S]', n:'강습 충격',          e:'기절 3초',     v:50}
+    ],
+    hitBuffs:[],
+    debuffs:[{n:'돌진 격파', d:'상대 충격계 저항 −20%', res:{충격:-20}}],
+    resBuffs:[{n:'[S] 수호의 축복', d:'저항 +10%', res:{all:10}}]
+  },
+
+  '치유성': {
+    hitP:null,
+    skills:[
+      {g:'일반', n:'심판의 번개 · 천벌', e:'속박 2초',            v:10},
+      {g:'일반', n:'심판의 번개 · 천벌', e:'전투 속도 10%↓ · 5초', v:100},
+      {g:'일반', n:'약화의 낙인',       e:'기절 3초',            v:20},
+      {g:'일반', n:'고통의 연쇄',       e:'넘어짐 3초',          v:20},
+      {g:'일반', n:'고통의 연쇄',       e:'이동 속도 40%↓ · 5초', v:100},
+      {g:'일반', n:'단죄',              e:'속박 3초',            v:20},
+      {g:'일반', n:'벽력',              e:'기절 3초',            v:30},
+      {g:'[S]', n:'권능 폭발',          e:'밀려남',              v:75},
+      {g:'[S]', n:'권능 폭발',          e:'기절 3초',            v:75},
+      {g:'[S]', n:'속박',               e:'속박 12초',           v:100},
+      {g:'[S]', n:'강습 낙인',          e:'속박',                v:50}
+    ],
+    hitBuffs:[],
+    debuffs:[{n:'[S] 파멸의 목소리', d:'상대 저항 −20%', res:{all:-20}}],
+    resBuffs:[{n:'[S] 유스티엘의 권능', d:'본인·파티원 저항 +20%', res:{all:20}}],
+    note:'[S] 대지의 징벌 — 원본 데이터에 확률 표기 없음'
+  },
+
+  '권성': {
+    hitP:'shock',
+    skills:[
+      {g:'일반', n:'회전각',              e:'기절 2초',              v:75},
+      {g:'일반', n:'지면 강타',           e:'기절 2초',              v:50},
+      {g:'일반', n:'지면 강타 (일반 상태)', e:'기절 2초',            v:75},
+      {g:'일반', n:'철산고',              e:'기절 3초',              v:55},
+      {g:'일반', n:'승천타',              e:'공중속박 3초',          v:50},
+      {g:'[S]', n:'공파참',               e:'기절 2초',              v:50},
+      {g:'[S]', n:'순보 · 선풍각',        e:'속박 3초',              v:100},
+      {g:'[S]', n:'진각',                 e:'넘어짐 2초',            v:30},
+      {g:'[S]', n:'진각',                 e:'이동·전투 속도 30%↓ · 5초', v:50},
+      {g:'[S]', n:'권기 방출',            e:'기절 3초',              v:100},
+      {g:'[S]', n:'강습 타격',            e:'기절 3초',              v:50},
+      {g:'[S]', n:'영역 소환',            e:'기절 4초',              v:50}
+    ],
+    hitBuffs:[],
+    debuffs:[{n:'질풍격', d:'상대 저항 −20%', res:{all:-20}}],
+    resBuffs:[{n:'폭주', d:'저항 +20%', res:{all:20}}]
+  }
+};
+
+
+const $ = id => document.getElementById(id);
+const num = id => { const el = $(id); if (!el) return 0; const v = parseFloat(el.value); return isNaN(v) ? 0 : v; };
+const r1 = x => Math.round(x * 10) / 10;
+
+let atk = null, def = null, sel = null;
+
+function pick(obj, cat) {
+  if (!obj) return 0;
+  let v = obj.all || 0;
+  if (cat && obj[cat]) v += obj[cat];
+  return v;
+}
+function passiveVal(p, lv, cat) {
+  if (!p) return 0;
+  if (p.cats && (!cat || !p.cats.includes(cat))) return 0;
+  if (lv <= 0) return 0;
+  return p.base + (lv - 1) * p.per;
+}
+function itemVal(b, cat) {
+  return b.passive ? passiveVal(RES_P[b.passive], num('resPLv'), cat) : pick(b.res, cat);
+}
+
+function chkHTML(list, kind) {
+  if (!list || !list.length) return '<div class="empty">해당 없음</div>';
+  return list.map((b, i) => b.passive
+    ? `<div class="chk"><label class="hitlab"><input type="checkbox" data-i="${i}">
+         <span class="cn">${b.n}<span class="cd ${kind}">${b.d}</span></span></label>
+         <span class="lvbox">Lv <input type="number" id="resPLv" value="0" min="0" step="1"></span></div>`
+    : `<label class="chk"><input type="checkbox" data-i="${i}">
+         <span class="cn">${b.n}<span class="cd ${kind}">${b.d}</span></span></label>`).join('');
+}
+function bindChecks(elId) {
+  $(elId).querySelectorAll('input[type=checkbox]').forEach(cb =>
+    cb.addEventListener('change', () => { cb.closest('.chk').classList.toggle('on', cb.checked); calc(); }));
+  $(elId).querySelectorAll('.lvbox input').forEach(inp => {
+    inp.addEventListener('input', calc);
+    inp.addEventListener('click', e => e.stopPropagation());
+  });
+}
+
+function fillSelects() {
+  const keys = Object.keys(CLASSES);
+  const opts = keys.map(k => `<option value="${k}">${k}</option>`).join('');
+  $('atkCls').innerHTML = opts;
+  $('defCls').innerHTML = opts;
+  $('defCls').value = keys[1] || keys[0];
+}
+
+function renderAtk(name) {
+  atk = CLASSES[name];
+  sel = null;
+  const groups = [...new Set(atk.skills.map(s => s.g))];
+  $('atkSkills').innerHTML = groups.map(g => {
+    const btns = atk.skills.map((s, i) => {
+      if (s.g !== g) return '';
+      const c = catOf(s.e);
+      return `<button data-i="${i}">${s.n}<span class="pv">${s.v}%</span>` +
+             `<span class="pe">${s.e || '&nbsp;'}</span>` +
+             (c ? `<span class="cbadge c${c}">${c}</span>` : '') + `</button>`;
+    }).join('');
+    return `<div class="grp-title">${g === '[S]' ? '[S] 스킬' : g}</div><div class="presets">${btns}</div>`;
+  }).join('');
+  $('atkSkills').querySelectorAll('button').forEach(btn =>
+    btn.addEventListener('click', () => {
+      const on = btn.classList.contains('active');
+      $('atkSkills').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      if (on) sel = null;
+      else { btn.classList.add('active'); sel = atk.skills[+btn.dataset.i];
+             $('baseR').value = $('baseN').value = sel.v; }
+      calc();
+    }));
+  $('atkNote').textContent = atk.note || '';
+
+  const p = atk.hitP ? HIT_P[atk.hitP] : null;
+  if (p) { $('hitPFld').style.display = ''; $('hitPName').textContent = p.n + ' 레벨'; $('hitPDesc').textContent = p.d; }
+  else { $('hitPFld').style.display = 'none'; }
+
+  $('atkBuffs').innerHTML   = chkHTML(atk.hitBuffs, 'up');   bindChecks('atkBuffs');
+  $('atkDebuffs').innerHTML = chkHTML(atk.debuffs, 'down');  bindChecks('atkDebuffs');
+  calc();
+}
+
+function renderDef(name) {
+  def = CLASSES[name];
+  const list = [];
+  if (def.resP) { const p = RES_P[def.resP]; list.push({ n:p.n, d:p.d, passive:def.resP }); }
+  (def.resBuffs || []).forEach(b => list.push(b));
+  def._list = list;
+  $('defBuffs').innerHTML = chkHTML(list, 'up');
+  bindChecks('defBuffs');
+  calc();
+}
+
+function calc() {
+  const cat = sel ? catOf(sel.e) : null;
+  const base = num('baseN');
+
+  /* 적중 추론기 */
+  const hp = atk && atk.hitP ? HIT_P[atk.hitP] : null;
+  const hpV = passiveVal(hp, num('hitPLv'), cat);
+  const parts = [`무기 ${num('wpn')}`, `가더 ${num('gdr')}`];
+  if (num('know')) parts.push(`지식 ${r1(num('know') * 0.1)}`);
+  if (hp) parts.push(hpV ? `${hp.n} ${r1(hpV)}` : `${hp.n} 0 (${cat ? '계열 불일치' : '스킬 미선택'})`);
+  if (num('devA')) parts.push(`아스펠 ${num('devA')}`);
+  if (num('etcHit')) parts.push(`기타 ${num('etcHit')}`);
+  $('calcHit').textContent = r1(num('wpn') + num('gdr') + num('know') * 0.1 + hpV + num('devA') + num('etcHit'));
+  $('hitBreak').textContent = parts.join(' + ');
+
+  /* 저항 추론기 */
+  const EQ = [['r_helm','투구'],['r_shoulder','견갑'],['r_top','상의'],['r_bottom','하의'],
+              ['r_glove','장갑'],['r_cape','망토'],['r_boots','신발']];
+  let eqSum = 0; const eqNames = [];
+  EQ.forEach(([id, nm]) => { const v = num(id); if (v) { eqSum += v; eqNames.push(`${nm} ${v}`); } });
+  const willV = num('r_will') * 0.1;
+  const revLv = num('r_revLv');
+  const revV  = revLv > 0 ? 17 + (revLv - 1) * 2 : 0;
+  const rParts = [];
+  if (eqSum) rParts.push(`장비 ${r1(eqSum)} (${eqNames.join(' + ')})`);
+  if (willV) rParts.push(`의지 ${r1(willV)}`);
+  if (revV)  rParts.push(`회생의 계약 Lv${revLv} ${r1(revV)}`);
+  if (num('r_dev')) rParts.push(`아스펠 ${num('r_dev')}`);
+  if (num('r_etc')) rParts.push(`기타 ${num('r_etc')}`);
+  $('calcRes').textContent = r1(eqSum + willV + revV + num('r_dev') + num('r_etc'));
+  $('resBreak2').textContent = rParts.length ? rParts.join(' + ') : '값을 입력하세요';
+
+  /* 적중 */
+  const hIn = num('hitN');
+  let hBuff = 0, hNames = [];
+  if (atk) $('atkBuffs').querySelectorAll('input[type=checkbox]:checked').forEach(cb => {
+    const b = atk.hitBuffs[+cb.dataset.i], v = pick(b.hit, cat);
+    if (v) { hBuff += v; hNames.push(`${b.n} +${v}`); }
+  });
+  const hit = hIn + hBuff;
+
+  /* 저항 */
+  const rIn = num('resN');
+  let rBuff = 0, rNames = [];
+  if (def) $('defBuffs').querySelectorAll('input[type=checkbox]:checked').forEach(cb => {
+    const b = def._list[+cb.dataset.i], v = itemVal(b, cat);
+    if (v) { rBuff += v; rNames.push(`${b.n} +${r1(v)}`); }
+  });
+  let dBuff = 0, dNames = [];
+  if (atk) $('atkDebuffs').querySelectorAll('input[type=checkbox]:checked').forEach(cb => {
+    const b = atk.debuffs[+cb.dataset.i], v = pick(b.res, cat);
+    if (v) { dBuff += v; dNames.push(`${b.n} ${v}`); }
+  });
+  const res = rIn + rBuff + dBuff;
+
+  $('baseEff').innerHTML = sel ? `<span class="up">프리셋: ${sel.n}${sel.e ? ' · ' + sel.e : ''}</span>` : '';
+  $('hitEff').innerHTML = hBuff
+    ? `${hIn} <span class="up">+ 버프 ${r1(hBuff)}</span> = <span class="fin">적용 ${r1(hit)}%</span>` +
+      `<br><span style="color:#4d5364;">${hNames.join(' · ')}</span>` : '';
+  const rp = [];
+  if (rBuff) rp.push(`<span class="up">+ 피격자 저항 ${r1(rBuff)}</span>`);
+  if (dBuff) rp.push(`<span class="down">− 디버프 ${r1(Math.abs(dBuff))}</span>`);
+  $('resEff').innerHTML = rp.length
+    ? `${rIn} ${rp.join(' ')} = <span class="fin">적용 ${r1(res)}%</span>` +
+      `<br><span style="color:#4d5364;">${rNames.concat(dNames).join(' · ')}</span>` : '';
+
+  renderScen(base, hit, rIn, dBuff, cat, res);
+
+  const FLOOR = 5, CEIL = 100;                  // 실측 하한 5% · 상한 100%(미검증)
+  const KB = cat === '밀려남';
+  const d = hit - res;
+  const mult = 1 + d / 100;
+  const raw = base * mult;                     // 곱연산 원값
+  const floored = !KB && raw < FLOOR;
+  const finTxt = Math.round(KB ? Math.min(CEIL, Math.max(0, base))
+                               : Math.min(CEIL, Math.max(FLOOR, raw))) + '%';
+  $('multV').textContent = KB ? '—' : mult.toFixed(2);
+
+  const CATDESC = { '충격':'기절 · 넘어짐 · 공중속박 · 잡기', '정신':'도발 · 봉인 · 공포 · 변이 · 수면',
+                    '육체':'속박 · 빙결 · 실명 · 중독 · 둔화 등', '밀려남':'상태이상 저항 영향 없음' };
+  $('catBar').innerHTML = cat
+    ? `<span>현재 계열</span><span class="catchip c${cat}">${KB ? '밀려남' : cat + '계'}</span>` +
+      `<span>${CATDESC[cat]}</span>` +
+      (KB ? '<span style="color:#7fb8e0;">— 저항 무시, 스킬 확률 그대로</span>'
+          : '<span style="color:#4d5364;">— 이 계열의 패시브·버프만 합산됩니다</span>')
+    : '<span>현재 계열</span><span class="catchip none">스킬 미선택</span>' +
+      '<span style="color:#4d5364;">— 계열 한정 패시브·버프는 0으로 처리됩니다</span>';
+  const skTxt = sel
+    ? `${sel.n}${sel.e ? ' · ' + sel.e : ''} — 기본 ${sel.v}%${cat ? ' · ' + cat + '계' : ''}`
+    : '스킬 미선택 (직접 입력)';
+
+  $('hOut').textContent = r1(hit) + '%';
+  $('rOut').textContent = r1(res) + '%';
+  $('diff').textContent = KB ? '저항 무시' : (d >= 0 ? '+' : '−') + r1(Math.abs(d)) + '%p';
+  $('selSkill').textContent = sel
+    ? `${sel.n}${sel.e ? ' · ' + sel.e : ''}\n기본 ${sel.v}%${cat ? ' · ' + cat + '계' : ' · 계열 없음'}`
+    : '스킬 미선택 (직접 입력)';
+  $('mulVal').textContent = finTxt;
+  $('mulCap').textContent =
+      KB      ? '밀려남 — 상태이상 저항의 영향을 받지 않습니다'
+    : floored ? `최소 하한 5% 적용 (곱연산 계산값 ${raw.toFixed(2)}%)`
+    : raw>100 ? `최대 100% 제한 (계산값 ${Math.round(raw)}%) · 상한 미검증`
+              : '';
+
+  /* 스크롤 바 동기화 */
+  $('sbSkill').textContent = skTxt;
+  $('sbHit').textContent = r1(hit);
+  $('sbRes').textContent = r1(res);
+  $('sbVal').textContent = finTxt;
+}
+
+function renderScen(base, hit, rIn, dBuff, cat, resNow) {
+  if (cat === '밀려남') {
+    $('scen').innerHTML = `<tr><th>상황</th><th class="r">저항</th><th class="r">최종 확률</th></tr>` +
+      `<tr class="base"><td>밀려남 — 저항 무시</td><td class="r">—</td>` +
+      `<td class="r"><span class="pv">${Math.round(Math.min(100, Math.max(0, base)))}%</span></td></tr>`;
+    $('scenNote').textContent = '밀려남은 상태이상 저항의 영향을 받지 않아, 피격자의 저항 스킬을 켜도 확률이 변하지 않습니다.';
+    return;
+  }
+  const prob = r => Math.round(Math.min(100, Math.max(5, base * (1 + (hit - r) / 100))));
+  const r0 = rIn + dBuff;
+  let rows = `<tr><th>상황</th><th class="r">저항</th><th class="r">최종 확률</th></tr>`;
+  rows += `<tr class="base"><td>기본 (입력값${dBuff ? ' + 디버프' : ''})</td>` +
+          `<td class="r">${r1(r0)}%</td><td class="r"><span class="pv">${prob(r0)}%</span></td></tr>`;
+
+  const list = def ? def._list : [];
+  let n = 0, sum = 0;
+  list.forEach(b => {
+    const v = itemVal(b, cat);
+    if (!v) return;
+    n++; sum += v;
+    rows += `<tr><td>+ ${b.n}</td><td class="r"><span class="plus">+${r1(v)}</span> → ${r1(r0 + v)}%</td>` +
+            `<td class="r"><span class="pv">${prob(r0 + v)}%</span></td></tr>`;
+  });
+  if (n > 1)
+    rows += `<tr class="all"><td>전부 적용</td><td class="r"><span class="plus">+${r1(sum)}</span> → ${r1(r0 + sum)}%</td>` +
+            `<td class="r"><span class="pv">${prob(r0 + sum)}%</span></td></tr>`;
+
+  $('scen').innerHTML = rows;
+  $('scenNote').textContent = n
+    ? (cat ? `${cat}계 기준 · 현재 적용 저항 ${r1(resNow)}%` : '스킬 미선택 — 전 계열 공통 효과만 표시됩니다.')
+    : (cat ? `이 직업에는 ${cat}계에 적용되는 저항 스킬이 없습니다.` : '스킬을 선택하면 계열별 저항 효과가 반영됩니다.');
+}
+
+/* 바인딩 */
+[['baseR','baseN'],['hitR','hitN'],['resR','resN']].forEach(([r, n]) => {
+  $(r).addEventListener('input', () => { $(n).value = $(r).value; calc(); });
+  $(n).addEventListener('input', () => { $(r).value = $(n).value; calc(); });
+});
+['wpn','gdr','know','hitPLv','devA','etcHit',
+ 'r_helm','r_shoulder','r_top','r_bottom','r_glove','r_cape','r_boots',
+ 'r_will','r_revLv','r_dev','r_etc'].forEach(id => $(id).addEventListener('input', calc));
+$('applyHit').addEventListener('click', () => {
+  const v = r1(parseFloat($('calcHit').textContent));
+  $('hitN').value = v; $('hitR').value = Math.round(v); calc();
+});
+$('applyRes').addEventListener('click', () => {
+  const v = r1(parseFloat($('calcRes').textContent));
+  $('resN').value = v; $('resR').value = Math.round(v); calc();
+});
+$('atkCls').addEventListener('change', e => renderAtk(e.target.value));
+$('defCls').addEventListener('change', e => renderDef(e.target.value));
+
+/* 결과 카드가 화면에서 벗어나면 상단 바 표시 */
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([e]) => $('sbar').classList.toggle('show', !e.isIntersecting),
+    { rootMargin:'-60px 0px 0px 0px', threshold:0 }).observe($('resultCard'));
+}
+
+fillSelects();
+renderAtk($('atkCls').value);
+renderDef($('defCls').value);
+</script>
+</body>
+</html>

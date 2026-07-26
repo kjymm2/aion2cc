@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아이온2 상태이상 확률 공식 — 영상 자료</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI','Malgun Gothic',sans-serif; background:#14161c; color:#e8e6e3;
+         line-height:1.75; padding:34px 18px 80px; }
+  .wrap { max-width:1000px; margin:0 auto; }
+
+  .top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:6px; flex-wrap:wrap; }
+  h1 { font-size:27px; font-weight:700; letter-spacing:-.4px; }
+  .lead { color:#8a8f9c; font-size:14px; margin-bottom:28px; }
+  .ytbtn { display:inline-flex; align-items:center; gap:7px; background:#ff0033; color:#fff; text-decoration:none;
+           border-radius:8px; padding:9px 15px; font-size:13px; font-weight:600; white-space:nowrap; flex-shrink:0; }
+  .ytbtn:hover { background:#d90029; }
+  .ytbtn small { display:block; font-size:10px; font-weight:400; opacity:.85; margin-top:1px; }
+
+  .beat { margin:44px 0 0; }
+  .beat h2 { font-size:22px; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:12px; }
+  .beat h2 .n { width:38px; height:38px; flex-shrink:0; border-radius:10px; background:#34406b; color:#b9c9ff;
+                display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:700; }
+  .beat .sub { color:#6d8dff; font-size:13px; margin:0 0 16px 50px; }
+
+  .card { background:#1d2029; border:1px solid #2c3040; border-radius:12px; padding:22px 24px; margin-bottom:14px; }
+  h3 { font-size:15px; font-weight:600; color:#aab0c0; margin:26px 0 10px; }
+  h3:first-child { margin-top:0; }
+
+  .hero { background:linear-gradient(135deg,#1b2a22,#191c25); border:1px solid #2f6b4a; text-align:center; padding:30px 22px; }
+  .hero .l1 { font-size:15px; color:#8a8f9c; margin-bottom:14px; }
+  .hero .step { font-size:23px; color:#e8e6e3; margin:9px 0; }
+  .hero .step b { color:#8ce0a4; font-weight:700; }
+  .hero .num { display:inline-block; width:30px; height:30px; border-radius:50%; background:#2f6b4a; color:#b8f0c8;
+               font-size:15px; font-weight:700; line-height:30px; margin-right:10px; }
+
+  .big { font-size:56px; font-weight:700; color:#8ce0a4; line-height:1.1; letter-spacing:-1.5px; }
+  .mid { font-size:34px; font-weight:700; line-height:1.15; }
+  .eq { background:#0e1015; border:1px solid #34406b; border-radius:10px; padding:24px 18px; text-align:center;
+        font-size:21px; font-family:'Consolas','D2Coding',monospace; color:#8ce0a4; letter-spacing:.3px; word-break:keep-all; }
+  .eq .g { color:#6b7080; font-size:14px; display:block; margin-top:10px; font-family:inherit; }
+
+  table { width:100%; border-collapse:collapse; font-size:14px; margin:10px 0; }
+  th { background:#14161c; color:#8a8f9c; font-size:12px; font-weight:600; text-align:left;
+       padding:11px 10px; border-bottom:2px solid #2c3040; white-space:nowrap; }
+  td { padding:11px 10px; border-bottom:1px solid #23262f; color:#cdd2df; white-space:nowrap; }
+  td.r, th.r { text-align:right; }
+  td.c, th.c { text-align:center; }
+  tr.hl td { background:#1a2033; }
+  tr.big td { font-size:19px; font-weight:700; padding:15px 10px; }
+  .ok { color:#8ce0a4; font-weight:700; }
+  .no { color:#e2748a; font-weight:700; }
+  .dim { color:#5c6270; }
+  .scroll { overflow-x:auto; }
+
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .half { background:#0e1015; border-radius:10px; padding:20px; text-align:center; }
+  .half .t { font-size:14px; color:#8a8f9c; margin-bottom:10px; }
+  .half.a { border:1px solid #4a3340; } .half.a .v { color:#e2748a; }
+  .half.b { border:1px solid #2f6b4a; } .half.b .v { color:#8ce0a4; }
+  .half .v { font-size:40px; font-weight:700; line-height:1.1; }
+  .half .d { font-size:12.5px; color:#6b7080; margin-top:8px; }
+
+  .kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:11px; margin:14px 0 4px; }
+  .kpi div { background:#0e1015; border-radius:10px; padding:17px 12px; text-align:center; }
+  .kpi .kl { font-size:12px; color:#6b7080; margin-bottom:6px; }
+  .kpi .kv { font-size:27px; font-weight:700; color:#8ce0a4; line-height:1.1; }
+  .kpi .ks { font-size:11.5px; color:#5c6270; margin-top:5px; }
+
+  p { font-size:14.5px; color:#aab0c0; margin:11px 0; }
+  p.note { font-size:13px; color:#6b7080; }
+  p.punch { font-size:17px; color:#e8e6e3; font-weight:600; margin:16px 0; }
+  code { font-family:'Consolas','D2Coding',monospace; background:#0e1015; padding:2px 7px;
+         border-radius:4px; color:#8ce0a4; font-size:13.5px; }
+  .foot { margin-top:44px; padding-top:20px; border-top:1px solid #23262f; font-size:12px; color:#5c6270; }
+  @media (max-width:700px) {
+    body { padding:22px 12px 50px; }
+    h1 { font-size:21px; } .beat h2 { font-size:18px; }
+    .split { grid-template-columns:1fr; } .big { font-size:40px; } .eq { font-size:14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>아이온2 상태이상 확률 공식</h1>
+      <div class="lead">직접 실험해서 찾아낸 계산식 · 10개 실험 · 총 770회 시행</div>
+    </div>
+    <a class="ytbtn" href="https://www.youtube.com/channel/UCwufBzs0EL9xLoGRg9eT4DA?sub_confirmation=1" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2s-.2-1.6-.9-2.3c-.9-1-1.9-1-2.4-1.1C16.8 2.5 12 2.5 12 2.5s-4.8 0-8.2.3c-.5.1-1.5.1-2.4 1.1-.7.7-.9 2.3-.9 2.3S.4 8.1.4 10v1.8c0 1.9.2 3.8.2 3.8s.2 1.6.9 2.3c.9 1 2.1.9 2.6 1 1.9.2 8.1.3 8.1.3s4.8 0 8.2-.3c.5-.1 1.5-.1 2.4-1.1.7-.7.9-2.3.9-2.3s.2-1.9.2-3.8V10c0-1.9-.2-3.8-.2-3.8zM9.6 14.6V7.9l6.3 3.4-6.3 3.3z"/></svg>
+      <span>구독하기<small>스텝튜브</small></span>
+    </a>
+  </div>
+
+  <div class="card hero">
+    <div class="l1">상태이상은 이렇게 계산됩니다</div>
+    <div class="step"><span class="num">1</span>적중에서 저항을 <b>뺀다</b></div>
+    <div class="step"><span class="num">2</span>그 숫자만큼 스킬 확률이 <b>% 로 오르내린다</b></div>
+    <div class="step"><span class="num">3</span>아무리 내려가도 <b>5% 는 걸린다</b></div>
+  </div>
+
+  <!-- ① -->
+  <div class="beat">
+    <h2><span class="n">1</span>적중 − 저항</h2>
+    <div class="sub">먼저 내 적중에서 상대 저항을 뺍니다</div>
+    <div class="card">
+      <div class="eq">적중 82.7 − 저항 32.4 = <span style="color:#e8e6e3">+50.3</span></div>
+      <p>제가 상대보다 <b style="color:#fff">50 앞선 상태</b>입니다. 계산은 여기서 시작합니다.</p>
+      <p class="note">적중과 저항은 계열별로 따로 있습니다. 충격계(기절·넘어짐·공중속박) / 정신계(봉인·공포·도발) / 육체계(속박·빙결·실명). 기절을 걸 땐 충격계 수치끼리 비교합니다.</p>
+    </div>
+  </div>
+
+  <!-- ② -->
+  <div class="beat">
+    <h2><span class="n">2</span>그 차이만큼 확률이 오르내린다</h2>
+    <div class="sub">더하기가 아니라 곱하기입니다</div>
+
+    <div class="card">
+      <h3>후보는 두 개였습니다</h3>
+      <div class="scroll"><table>
+        <tr><th>스킬 기본 확률</th><th class="r">더한다면 (+50)</th><th class="r">50% 늘린다면</th></tr>
+        <tr><td>100% 스킬</td><td class="r no">100%</td><td class="r ok">100%</td></tr>
+        <tr class="hl"><td>50% 스킬</td><td class="r no">100%</td><td class="r ok">75%</td></tr>
+        <tr class="hl"><td>30% 스킬</td><td class="r no">80%</td><td class="r ok">45%</td></tr>
+        <tr><td>5% 스킬</td><td class="r no">55%</td><td class="r ok">7.5%</td></tr>
+      </table></div>
+      <p class="punch">더하기라면 낮은 스킬일수록 이득이 큽니다. 5%짜리가 55%까지 뛰니까요.</p>
+
+      <h3>직접 던져봤습니다</h3>
+      <p>살성 침투(기본 50%)로 100번. 더하기가 맞다면 100번 전부 걸려야 합니다.</p>
+      <div class="split">
+        <div class="half a"><div class="t">더하기 예측</div><div class="v">100%</div><div class="d">100번 전부 성공</div></div>
+        <div class="half b"><div class="t">실제 결과</div><div class="v">81%</div><div class="d">19번 빗나감</div></div>
+      </div>
+      <p class="punch">19번 빗나갔습니다. 더하기는 여기서 끝났습니다.</p>
+      <p class="note">곱하기 예측은 <code>50 × 1.503 = 75%</code> 였고, 실측 81%로 오차 범위 안입니다.</p>
+
+      <h3>같은 조건, 다른 스킬로 한 번 더</h3>
+      <p>검성 유린의 검(100%)과 돌진 일격(30%)을 <b style="color:#fff">번갈아</b> 던졌습니다. 조건은 완전히 같고 기본 확률만 다릅니다.</p>
+      <div class="scroll"><table>
+        <tr><th>스킬</th><th class="r">기본 확률</th><th class="r">곱하기 예측</th><th class="r">실제 결과</th></tr>
+        <tr><td>유린의 검</td><td class="r">100%</td><td class="r">29.6%</td><td class="r ok">30.5%</td></tr>
+        <tr><td>돌진 일격</td><td class="r">30%</td><td class="r">8.9%</td><td class="r ok">6.8%</td></tr>
+      </table></div>
+      <p>둘 다 예측대로 나왔습니다. <b style="color:#fff">확률은 기본 확률에 정확히 비례합니다.</b></p>
+    </div>
+  </div>
+
+  <!-- ③ -->
+  <div class="beat">
+    <h2><span class="n">3</span>아무리 내려가도 5%</h2>
+    <div class="sub">계산상 0%여도 5%는 걸립니다</div>
+
+    <div class="card">
+      <h3>계산이 0% 아래로 내려가는 조건을 만들었습니다</h3>
+      <div class="eq">적중 30.2 − 저항 143.1 = −112.9<span class="g">계산대로면 어떤 스킬도 0%. 절대 안 걸려야 합니다</span></div>
+
+      <h3>그런데 걸립니다</h3>
+      <p>기본 확률이 완전히 다른 세 스킬로 확인했습니다.</p>
+      <div class="scroll"><table>
+        <tr><th>스킬 기본 확률</th><th class="r">계산상</th><th class="r">시행</th><th class="r">실제 결과</th></tr>
+        <tr class="big"><td>100%</td><td class="r dim">0%</td><td class="r">102회</td><td class="r ok">5.9%</td></tr>
+        <tr class="big"><td>30%</td><td class="r dim">0%</td><td class="r">150회</td><td class="r ok">4.0%</td></tr>
+        <tr class="big"><td>5%</td><td class="r dim">0%</td><td class="r">300회</td><td class="r ok">4.7%</td></tr>
+      </table></div>
+      <p class="punch">기본 확률이 20배 차이 나는데, 결과는 전부 4~5%로 똑같습니다.</p>
+      <p>바닥이 기본 확률에 비례한다면 5% 스킬은 0.5%, 100% 스킬은 10%로 <b style="color:#fff">20배 차이</b>가 났어야 합니다. 그렇지 않았습니다. <b style="color:#fff">기본 확률과 무관한 고정값</b>입니다.</p>
+
+      <div class="kpi">
+        <div><div class="kl">총 시행</div><div class="kv" style="color:#8ab0ff">552회</div><div class="ks">7개 실험 통합</div></div>
+        <div><div class="kl">성공</div><div class="kv" style="color:#8ab0ff">26회</div><div class="ks"></div></div>
+        <div><div class="kl">실측 최소값</div><div class="kv">4.71%</div><div class="ks">≈ 5%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ -->
+  <div class="beat">
+    <h2><span class="n">4</span>완성된 공식</h2>
+    <div class="sub">그리고 이게 실전에서 뭘 의미하는가</div>
+
+    <div class="card">
+      <div class="eq">
+        적중 − 저항 만큼 스킬 확률이 % 증감<br>단, 최소 5%
+        <span class="g">계산기에 넣으실 분 → min(100, max(5, 기본 × (1 + (적중−저항)÷100)))</span>
+      </div>
+
+      <h3>외울 건 이 표 하나</h3>
+      <div class="scroll"><table>
+        <tr><th>적중 − 저항</th><th class="r">스킬 확률이</th><th class="r">60% 스킬 예시</th></tr>
+        <tr><td class="ok">+100</td><td class="r">2배</td><td class="r">100%</td></tr>
+        <tr><td class="ok">+50</td><td class="r">1.5배</td><td class="r">90%</td></tr>
+        <tr><td>0</td><td class="r">그대로</td><td class="r">60%</td></tr>
+        <tr><td class="no">−50</td><td class="r">반토막</td><td class="r">30%</td></tr>
+        <tr class="hl"><td class="no">−100 이하</td><td class="r">바닥</td><td class="r">5%</td></tr>
+      </table></div>
+      <p class="punch">차이 100당 1배. 100 앞서면 두 배, 100 뒤지면 바닥.</p>
+
+      <h3>실전 포인트 하나 — 낮은 스킬은 구제가 안 됩니다</h3>
+      <div class="scroll"><table>
+        <tr><th>적중이 저항보다</th><th class="r">5% 스킬</th><th class="r">50% 스킬</th><th class="r">75% 스킬</th></tr>
+        <tr><td>같음</td><td class="r">5%</td><td class="r">50%</td><td class="r">75%</td></tr>
+        <tr><td>50 높음</td><td class="r">7.5%</td><td class="r">75%</td><td class="r ok">100%</td></tr>
+        <tr><td>100 높음</td><td class="r no">10%</td><td class="r ok">100%</td><td class="r ok">100%</td></tr>
+        <tr><td>200 높음</td><td class="r no">15%</td><td class="r ok">100%</td><td class="r ok">100%</td></tr>
+      </table></div>
+      <p>5% 스킬을 절반이라도 걸리게 하려면 적중이 <b style="color:#fff">900</b> 높아야 합니다. 게임에 그런 수치는 없습니다.</p>
+      <p class="punch">적중 투자는 기본 확률이 높은 스킬에서 돌아옵니다. 저항 투자도 마찬가지로 상대의 고확률 스킬을 깎을 때 값어치를 합니다.</p>
+    </div>
+  </div>
+
+  <!-- 부록 -->
+  <div class="beat">
+    <h2><span class="n">＋</span>부록</h2>
+    <div class="sub">실험 전체 데이터와 방법</div>
+
+    <div class="card">
+      <h3>전체 실험 결과</h3>
+      <div class="scroll"><table>
+        <tr><th class="c">#</th><th>직업</th><th>스킬</th><th class="r">기본</th><th class="r">적중</th><th class="r">저항</th><th class="r">예측</th><th class="r">시행</th><th class="r">실제</th></tr>
+        <tr><td class="c">1</td><td>살성</td><td>침투</td><td class="r">50%</td><td class="r">82.7</td><td class="r">32.4</td><td class="r">75.2%</td><td class="r">100</td><td class="r ok">81.0%</td></tr>
+        <tr><td class="c">2</td><td>마도성</td><td>냉기 파동</td><td class="r">5%</td><td class="r">28.8</td><td class="r">50.4</td><td class="r">5.0%</td><td class="r">100</td><td class="r ok">5.0%</td></tr>
+        <tr><td class="c">3</td><td>마도성</td><td>냉기 파동</td><td class="r">5%</td><td class="r">24.4</td><td class="r">98.4</td><td class="r">5.0%</td><td class="r">100</td><td class="r ok">3.0%</td></tr>
+        <tr><td class="c">4</td><td>마도성</td><td>냉기 파동</td><td class="r">5%</td><td class="r">24.4</td><td class="r">98.4</td><td class="r">5.0%</td><td class="r">100</td><td class="r ok">6.0%</td></tr>
+        <tr><td class="c">5</td><td>검성</td><td>유린의 검</td><td class="r">100%</td><td class="r">30.2</td><td class="r">100.6</td><td class="r">29.6%</td><td class="r">59</td><td class="r ok">30.5%</td></tr>
+        <tr><td class="c">6</td><td>검성</td><td>돌진 일격</td><td class="r">30%</td><td class="r">30.2</td><td class="r">100.6</td><td class="r">8.9%</td><td class="r">59</td><td class="r ok">6.8%</td></tr>
+        <tr><td class="c">7</td><td>검성</td><td>돌진 일격</td><td class="r">30%</td><td class="r">30.2</td><td class="r">143.1</td><td class="r">5.0%</td><td class="r">100</td><td class="r ok">2.0%</td></tr>
+        <tr><td class="c">8</td><td>검성</td><td>돌진 일격</td><td class="r">30%</td><td class="r">30.2</td><td class="r">143.1</td><td class="r">5.0%</td><td class="r">50</td><td class="r ok">8.0%</td></tr>
+        <tr><td class="c">9</td><td>검성</td><td>유린의 검</td><td class="r">100%</td><td class="r">30.2</td><td class="r">143.1</td><td class="r">5.0%</td><td class="r">29</td><td class="r ok">10.3%</td></tr>
+        <tr><td class="c">10</td><td>검성</td><td>유린의 검</td><td class="r">100%</td><td class="r">30.2</td><td class="r">143.1</td><td class="r">5.0%</td><td class="r">73</td><td class="r ok">4.1%</td></tr>
+        <tr class="hl"><td colspan="7">합계</td><td class="r">770</td><td class="r ok">전부 부합</td></tr>
+      </table></div>
+      <p class="note">10개 실험 모두 공식과 통계적으로 어긋나지 않았습니다. 시행 횟수가 적은 9번은 편차가 커 보이지만, 같은 조건을 73회로 늘린 10번에서 4.1%로 수렴했습니다.</p>
+
+      <h3>어떻게 실험했나</h3>
+      <div class="scroll"><table>
+        <tr><th>항목</th><th>내용</th></tr>
+        <tr><td>사용 직업</td><td>공격 — 살성 · 마도성 · 검성 / 피격 — 호법성 · 살성</td></tr>
+        <tr><td>수치 확인</td><td>스탯창의 계열별 상태이상 적중 / 저항</td></tr>
+        <tr><td>피격자</td><td>고정 위치에서 무저항. 회피 · 블록 · 무적 변수 제거</td></tr>
+        <tr><td>시전 간격</td><td>성공 실패 무관하게 고정 간격. 상태이상 지속시간이 끝난 뒤 재시전</td></tr>
+        <tr><td>장비 · 버프</td><td>신석 해제. 세션 중 장비 변경 금지</td></tr>
+        <tr><td>금지 사항</td><td>상태이상 해제기 · 면역기 · 물약 · 저항 감소 디버프</td></tr>
+        <tr><td>교차 검증</td><td>두 스킬을 쓸 때는 번갈아 시전해 시간대 편차를 양쪽에 균등 분산</td></tr>
+      </table></div>
+
+      <h3>아직 확인 못 한 것</h3>
+      <div class="scroll"><table>
+        <tr><th>항목</th><th>현재</th><th>확인 방법</th></tr>
+        <tr><td>최대 100% 천장</td><td>100%로 가정</td><td>적중이 저항보다 높은 조건에서 100% 스킬 100회. 한 번이라도 실패하면 천장이 100% 미만</td></tr>
+        <tr><td>밀려남 계열</td><td>저항 영향 없음으로 가정</td><td>궁성 광풍 화살로 고저항 · 저저항 대상 각 100회</td></tr>
+        <tr><td>최소값 5%의 정밀도</td><td>4.71%로 측정</td><td>시행을 1,000회 이상으로 늘리면 오차가 절반으로 줄어듦</td></tr>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    실험 기간 중 총 770회 시전, 129회 성공을 기록했습니다. 각 실험의 성공 · 실패는 시전 순서대로 전부 기록했으며, 이항검정과 신뢰구간으로 공식과의 부합 여부를 확인했습니다.<br>
+    수치는 게임 패치에 따라 달라질 수 있습니다.
+  </div>
+
+</div>
+</body>
+</html>
